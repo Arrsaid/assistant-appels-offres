@@ -13,7 +13,7 @@ dependencies = [
     "langchain-core>=1.6.3",
     "langchain-openai>=1.6.2",
     "pydantic>=2.13.5",
-    "pymupdf>=1.28.2",
+    "pypdf[crypto]>=7.2.0",
     "python-dotenv>=1.2.3",
 ]
 
