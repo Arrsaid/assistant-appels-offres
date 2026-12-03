@@ -42,3 +42,7 @@ et les annexes, pas seulement sous un titre « Exigences ».
 - section : le titre exact de la section.
 - extrait : une copie mot pour mot, d’un seul tenant, d’au moins trois mots. Prends
   la phrase ou la ligne entière, avec ses négations. Ne résume pas et ne coupe pas.
+- Élément de liste : cite l’élément seul. Ne colle jamais la phrase qui introduit la
+  liste à un élément qui ne la suit pas directement. Si elle est utile, ajoute-la dans
+  une deuxième citation.
+- Si l’élément fait moins de trois mots, commence l’extrait à la ligne qui le précède.
