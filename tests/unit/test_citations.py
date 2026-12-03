@@ -29,7 +29,18 @@ DOCUMENTS = {
                         "• Support du lundi au vendredi, de 8 h à 20 h, heure de Paris."
                     ),
                 ),
-                Page(numero=2, texte="• Démarrage attendu : 15 janvier 2027."),
+                Page(
+                    numero=2,
+                    texte=(
+                        "Calendrier\n"
+                        "• Démarrage attendu : 15 janvier 2027.\n"
+                        "Le candidat doit préciser :\n"
+                        "• l’équipe mobilisée ;\n"
+                        "• la procédure d’escalade ;\n"
+                        "1. Délai\n"
+                        "• ..."
+                    ),
+                ),
             ),
         ),
         document_markdown(
@@ -86,6 +97,10 @@ def verdict(document: str, extrait: str, page: int | None = None) -> Verdict:
         (PDF, 1, "support du lundi au vendredi"),
         (PDF, 1, "Maintenance d'un portail clients"),
         (PDF, 2, "Démarrage attendu : 15 janvier 2027"),
+        (PDF, 2, "l’équipe mobilisée ;"),
+        (PDF, 2, "• l’équipe mobilisée"),
+        (PDF, 2, "Délai"),
+        (PDF, 2, "la procédure d’escalade ;"),
         (CONDITIONS, None, "Le budget maximal de 160 000 EUR HT"),
         (CONDITIONS, None, "budget maximal de 160\u00a0000 EUR HT"),
         (PRESENTATION, None, "Limites explicites Aucune astreinte 24 h/24"),
@@ -129,8 +144,24 @@ def test_une_negation_oubliee_est_detectee(document, extrait):
     assert verdict(document, extrait) == Verdict.NEGATION_OMISE
 
 
-def test_un_extrait_trop_court_ne_prouve_rien():
-    assert verdict(SUPPORT, "9 h") == Verdict.EXTRAIT_TROP_COURT
+@pytest.mark.parametrize(
+    ("document", "page", "extrait"),
+    [
+        (SUPPORT, None, "9 h"),
+        (PDF, 2, "Calendrier"),
+        (PDF, 2, "l’équipe"),
+        (PDF, 2, "..."),
+    ],
+)
+def test_un_extrait_trop_court_ne_prouve_rien(document, page, extrait):
+    assert verdict(document, extrait, page) == Verdict.EXTRAIT_TROP_COURT
+
+
+def test_deux_morceaux_colles_sont_introuvables():
+    assert (
+        verdict(PDF, "Le candidat doit préciser : • la procédure d’escalade", page=2)
+        == Verdict.EXTRAIT_INTROUVABLE
+    )
 
 
 def test_un_document_inconnu_est_refuse():

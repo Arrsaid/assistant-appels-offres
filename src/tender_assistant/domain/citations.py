@@ -13,6 +13,7 @@ NEGATIONS = {"aucun", "aucune", "jamais", "ne", "ni", "non", "pas", "sans"}
 
 SEPARATEUR = "¶"
 FIN_DE_PARAGRAPHE = re.compile(r"\n\s*\n|\n(?=\s*(?:[#|\u2022\uf0b7]|[-\u2013]\s))")
+ELEMENT_DE_LISTE = re.compile(r"\s*(?:[\u2022\uf0b7\u2013-]|\d+[.)])\s")
 LIMITE_DE_PHRASE = re.compile(rf"[.;!?]\s|[\u2022\uf0b7{SEPARATEUR}]")
 
 
@@ -48,7 +49,9 @@ def verifier_citation(
         return Verdict.PAGE_INCONNUE
 
     extrait = normaliser(citation.extrait).strip(PONCTUATION)
-    if len(extrait.split()) < MOTS_MINIMUM:
+    if len(extrait.split()) < MOTS_MINIMUM and not _est_un_element_de_liste(
+        extrait, page.texte
+    ):
         return Verdict.EXTRAIT_TROP_COURT
 
     texte = normaliser(FIN_DE_PARAGRAPHE.sub(f" {SEPARATEUR} ", page.texte))
@@ -63,6 +66,19 @@ def verifier_citation(
         return Verdict.NEGATION_OMISE
 
     return Verdict.VERIFIEE
+
+
+def _est_un_element_de_liste(extrait: str, texte: str) -> bool:
+    """Un élément de liste complet a un sens, même en un ou deux mots."""
+    elements = (
+        ligne[marque.end() :]
+        for ligne in texte.splitlines()
+        if (marque := ELEMENT_DE_LISTE.match(ligne))
+    )
+
+    return bool(extrait) and any(
+        normaliser(element).strip(PONCTUATION) == extrait for element in elements
+    )
 
 
 def _motif(extrait: str) -> re.Pattern[str]:
