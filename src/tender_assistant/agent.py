@@ -10,7 +10,8 @@ from langchain.agents.middleware import (
     ToolCallLimitMiddleware,
 )
 from langchain_core.language_models import BaseChatModel
-from langchain_openai import ChatOpenAI
+
+from tender_assistant.adapters.modele import creer_modele
 
 OUTILS_AUTORISES = ["ls", "read_file", "glob", "grep"]
 MAX_APPELS_MODELE = 40
@@ -47,6 +48,4 @@ def construire_agent(modele: BaseChatModel, instructions: str):
 
 
 def creer_agent(instructions: str, nom_modele: str):
-    modele = ChatOpenAI(model=nom_modele, reasoning_effort="none")
-
-    return construire_agent(modele, instructions)
+    return construire_agent(creer_modele(nom_modele), instructions)
