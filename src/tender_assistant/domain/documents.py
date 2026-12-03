@@ -2,7 +2,7 @@ from typing import Annotated
 
 from pydantic import Field
 
-from tender_assistant.domain.modeles import ModeleDomaine, TexteNonVide
+from tender_assistant.domain.base import ModeleDomaine, TexteNonVide
 
 
 class Page(ModeleDomaine):

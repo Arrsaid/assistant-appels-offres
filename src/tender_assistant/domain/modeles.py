@@ -1,9 +1,10 @@
 from enum import StrEnum
 from typing import Annotated
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import Field, model_validator
 
-TexteNonVide = Annotated[str, Field(min_length=1)]
+from tender_assistant.domain.base import ModeleDomaine, TexteNonVide
+from tender_assistant.domain.ecarts import Ecart
 
 
 class Nature(StrEnum):
@@ -20,16 +21,8 @@ class Statut(StrEnum):
 
 
 STATUTS_A_PROUVER = {Statut.COUVERT_DECLARATIF, Statut.ECART_EXPLICITE}
-
-
-class ModeleDomaine(BaseModel):
-    """Réglages communs : aucun champ inconnu, aucune modification après coup."""
-
-    model_config = ConfigDict(
-        extra="forbid",
-        frozen=True,
-        str_strip_whitespace=True,
-    )
+STATUTS_SI_RESPECTE = {Statut.COUVERT_DECLARATIF, Statut.A_CONFIRMER}
+STATUTS_SI_ECART = {Statut.ECART_EXPLICITE, Statut.A_CONFIRMER}
 
 
 class Citation(ModeleDomaine):
@@ -62,6 +55,7 @@ class Constat(ModeleDomaine):
     statut: Statut | None
     justification: TexteNonVide
     citations: tuple[Citation, ...]
+    ecart: Ecart | None = None
 
     @model_validator(mode="after")
     def verifier_coherence(self):
@@ -72,5 +66,18 @@ class Constat(ModeleDomaine):
             citation.vient_de_entreprise for citation in self.citations
         ):
             raise ValueError(f"{self.statut} exige une citation de l’entreprise")
+
+        return self
+
+    @model_validator(mode="after")
+    def verifier_calcul(self):
+        if self.ecart is None or self.statut is None:
+            return self
+
+        statuts_possibles = (
+            STATUTS_SI_RESPECTE if self.ecart.respecte else STATUTS_SI_ECART
+        )
+        if self.statut not in statuts_possibles:
+            raise ValueError(f"{self.statut} contredit le calcul : {self.ecart.resume}")
 
         return self
