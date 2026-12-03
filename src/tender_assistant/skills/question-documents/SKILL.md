@@ -48,3 +48,8 @@ Ne pas ajouter de risques génériques sans lien avec la demande.
   si aucune exigence correspondante n’apparaît dans la consultation.
 - Citer le titre exact de la section source et ne pas créer
   un nom de section approximatif.
+- Lorsqu’un document contient des marqueurs `--- Page N ---`,
+  inclure le numéro de page dans les citations.
+- Si une mention « Source originale » est présente,
+  citer ce chemin plutôt que celui du fichier d’extraction.
+- Ne pas inventer de numéro de page pour un document non paginé.
