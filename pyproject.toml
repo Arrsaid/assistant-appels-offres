@@ -20,7 +20,7 @@ dependencies = [
 ]
 
 [project.scripts]
-tender-assistant = "tender_assistant:main"
+tender-assistant = "tender_assistant.cli.principal:main"
 
 [build-system]
 requires = ["uv_build>=0.11.24,<0.12.0"]

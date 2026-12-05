@@ -1,3 +1,5 @@
+from collections.abc import Iterator
+from dataclasses import dataclass, field
 from pathlib import Path
 
 from pypdf import PdfReader
@@ -14,6 +16,27 @@ class DocumentIllisible(Exception):
     """Le fichier ne peut pas être analysé. Le message est destiné à l’utilisateur."""
 
 
+@dataclass(frozen=True)
+class Inventaire:
+    """Ce qui a été lu dans un dossier, et tout ce qui ne l’a pas été."""
+
+    documents: dict[str, Document] = field(default_factory=dict)
+    ignores: tuple[str, ...] = ()
+    illisibles: dict[str, str] = field(default_factory=dict)
+
+    @property
+    def pages_sans_texte(self) -> dict[str, tuple[int, ...]]:
+        return {
+            chemin: pages
+            for chemin, document in self.documents.items()
+            if (pages := pages_sans_texte(document))
+        }
+
+    @property
+    def complet(self) -> bool:
+        return not (self.ignores or self.illisibles or self.pages_sans_texte)
+
+
 def charger_document(chemin: Path, chemin_source: str) -> Document:
     extension = chemin.suffix.lower()
 
@@ -28,20 +51,35 @@ def charger_document(chemin: Path, chemin_source: str) -> Document:
 
 
 def charger_dossier(dossier: Path, prefixe: str) -> dict[str, Document]:
-    racine = dossier.resolve()
+    """Charge tous les documents pris en charge ; s’arrête au premier illisible."""
+    return {
+        chemin_source: charger_document(chemin, chemin_source)
+        for chemin, chemin_source in _fichiers(dossier, prefixe)
+        if chemin.suffix.lower() in EXTENSIONS_DOCUMENTS
+    }
+
+
+def inventorier_dossier(dossier: Path, prefixe: str) -> Inventaire:
+    """Charge ce qui peut l’être et note tout le reste, sans rien taire."""
     documents = {}
+    ignores = []
+    illisibles = {}
 
-    for chemin in sorted(racine.rglob("*")):
-        if not chemin.is_file() or chemin.suffix.lower() not in EXTENSIONS_DOCUMENTS:
+    for chemin, chemin_source in _fichiers(dossier, prefixe):
+        if chemin.suffix.lower() not in EXTENSIONS_DOCUMENTS:
+            ignores.append(chemin_source)
             continue
-        # Un lien symbolique ne doit pas faire sortir du dossier choisi.
-        if not chemin.resolve().is_relative_to(racine):
-            continue
 
-        chemin_source = f"{prefixe}/{chemin.relative_to(racine).as_posix()}"
-        documents[chemin_source] = charger_document(chemin, chemin_source)
+        try:
+            documents[chemin_source] = charger_document(chemin, chemin_source)
+        except DocumentIllisible as erreur:
+            illisibles[chemin_source] = str(erreur)
 
-    return documents
+    return Inventaire(
+        documents=documents,
+        ignores=tuple(ignores),
+        illisibles=illisibles,
+    )
 
 
 def pages_sans_texte(document: Document) -> tuple[int, ...]:
@@ -69,6 +107,20 @@ def rendre_pour_agent(document: Document) -> tuple[str, str]:
     )
 
     return f"{document.chemin}.md", contenu
+
+
+def _fichiers(dossier: Path, prefixe: str) -> Iterator[tuple[Path, str]]:
+    """Fichiers du dossier, avec le chemin sous lequel l’agent les verra."""
+    racine = dossier.resolve()
+
+    for chemin in sorted(racine.rglob("*")):
+        if not chemin.is_file() or chemin.name.startswith("."):
+            continue
+        # Un lien symbolique ne doit pas faire sortir du dossier choisi.
+        if not chemin.resolve().is_relative_to(racine):
+            continue
+
+        yield chemin, f"{prefixe}/{chemin.relative_to(racine).as_posix()}"
 
 
 def _lire_texte(chemin: Path) -> tuple[Page, ...]:
