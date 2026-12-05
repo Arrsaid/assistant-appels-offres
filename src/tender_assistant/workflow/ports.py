@@ -1,3 +1,4 @@
+from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import Protocol
 
@@ -23,4 +24,16 @@ class Modele(Protocol):
         schema: type[T],
         instructions: str,
         contenu: str,
+    ) -> Reponse[T]: ...
+
+
+class Agent(Protocol):
+    """Un modèle qui peut explorer des fichiers avant de répondre."""
+
+    def chercher[T: BaseModel](
+        self,
+        schema: type[T],
+        instructions: str,
+        demande: str,
+        fichiers: Mapping[str, str],
     ) -> Reponse[T]: ...

@@ -26,12 +26,10 @@ register_harness_profile(
 )
 
 
-def construire_agent(modele: BaseChatModel, instructions: str):
+def construire_agent(modele: BaseChatModel, instructions: str, **options):
     return create_deep_agent(
         model=modele,
         system_prompt=instructions,
-        memory=["/AGENTS.md"],
-        skills=["/skills/"],
         middleware=[
             FilesystemMiddleware(tools=OUTILS_AUTORISES),
             ModelCallLimitMiddleware(
@@ -44,8 +42,14 @@ def construire_agent(modele: BaseChatModel, instructions: str):
             ),
         ],
         name="assistant-appels-offres",
+        **options,
     )
 
 
 def creer_agent(instructions: str, nom_modele: str):
-    return construire_agent(creer_modele(nom_modele), instructions)
+    return construire_agent(
+        creer_modele(nom_modele),
+        instructions,
+        memory=["/AGENTS.md"],
+        skills=["/skills/"],
+    )
