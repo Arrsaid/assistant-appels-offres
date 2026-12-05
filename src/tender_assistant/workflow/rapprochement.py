@@ -64,11 +64,12 @@ def rapprocher(
     agent: Agent,
     exigences: Sequence[Exigence],
     documents: Mapping[str, Document],
+    retours: Mapping[str, Sequence[Anomalie]] | None = None,
 ) -> ResultatRapprochement:
     reponse = agent.chercher(
         schema=ConstatsExtraits,
         instructions=PROMPT.read_text(encoding="utf-8"),
-        demande=presenter_exigences(exigences),
+        demande=presenter_exigences(exigences, retours or {}),
         fichiers=dict(rendre_pour_agent(document) for document in documents.values()),
     )
 
@@ -107,20 +108,27 @@ def rapprocher(
     )
 
 
-def presenter_exigences(exigences: Sequence[Exigence]) -> str:
-    return json.dumps(
-        [
-            {
-                "id": exigence.id,
-                "nature": exigence.nature,
-                "description": exigence.description,
-                "extraits": [citation.extrait for citation in exigence.citations],
-            }
-            for exigence in exigences
-        ],
-        ensure_ascii=False,
-        indent=2,
-    )
+def presenter_exigences(
+    exigences: Sequence[Exigence],
+    retours: Mapping[str, Sequence[Anomalie]],
+) -> str:
+    elements = []
+
+    for exigence in exigences:
+        element = {
+            "id": exigence.id,
+            "nature": exigence.nature,
+            "description": exigence.description,
+            "extraits": [citation.extrait for citation in exigence.citations],
+        }
+        if exigence.id in retours:
+            element["a_corriger"] = [
+                f"{anomalie.motif} : {anomalie.detail}"
+                for anomalie in retours[exigence.id]
+            ]
+        elements.append(element)
+
+    return json.dumps(elements, ensure_ascii=False, indent=2)
 
 
 def _convertir(

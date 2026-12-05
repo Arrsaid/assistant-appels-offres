@@ -1,4 +1,4 @@
-"""Essai manuel de la comparaison. Utilise la clé OpenAI : quelques centimes."""
+"""Essai manuel de l’analyse complète. Utilise la clé OpenAI : quelques centimes."""
 
 import os
 import sys
@@ -9,8 +9,7 @@ from dotenv import load_dotenv
 from tender_assistant.adapters.agent import AgentLecteur
 from tender_assistant.adapters.modele import ModeleOpenAI, creer_modele
 from tender_assistant.ingestion.lecture import charger_dossier
-from tender_assistant.workflow.exigences import extraire_exigences
-from tender_assistant.workflow.rapprochement import rapprocher
+from tender_assistant.workflow.analyse import analyser
 
 RACINE = Path(__file__).resolve().parents[1]
 DONNEES = RACINE / "data" / "synthetic"
@@ -24,19 +23,15 @@ def main() -> None:
 
     load_dotenv(RACINE / ".env")
     modele = creer_modele(os.environ["OPENAI_MODEL"])
+    modele_structure, agent = ModeleOpenAI(modele), AgentLecteur(modele)
 
-    extraction = extraire_exigences(
-        ModeleOpenAI(modele),
+    resultat = analyser(
+        modele_structure,
+        agent,
         charger_dossier(consultation, "/consultation"),
-    )
-    print(f"Exigences extraites : {len(extraction.exigences)}")
-
-    resultat = rapprocher(
-        AgentLecteur(modele),
-        extraction.exigences,
         charger_dossier(DONNEES / "companies" / "pme_a" / "documents", "/entreprise"),
     )
-    descriptions = {e.id: e.description for e in extraction.exigences}
+    descriptions = {e.id: e.description for e in resultat.exigences}
 
     for constat in resultat.constats:
         print(f"\n{constat.exigence_id} [{constat.statut}]")
@@ -47,15 +42,12 @@ def main() -> None:
         for citation in constat.citations:
             print(f"   « {citation.extrait} » ({citation.document})")
 
-    anomalies = extraction.anomalies + resultat.anomalies
-    print(f"\nConstats : {len(resultat.constats)}")
-    print(f"Anomalies : {len(anomalies)}")
-    for anomalie in anomalies:
+    print(f"\nExigences : {len(resultat.exigences)}")
+    print(f"Corrections : {resultat.corrections}")
+    print(f"Anomalies : {len(resultat.anomalies)}")
+    for anomalie in resultat.anomalies:
         print(f"   {anomalie.element} {anomalie.motif} : {anomalie.detail}")
-
-    entree = extraction.jetons_entree + resultat.jetons_entree
-    sortie = extraction.jetons_sortie + resultat.jetons_sortie
-    print(f"Jetons : {entree} lus, {sortie} produits")
+    print(f"Jetons : {resultat.jetons_entree} lus, {resultat.jetons_sortie} produits")
 
 
 if __name__ == "__main__":
