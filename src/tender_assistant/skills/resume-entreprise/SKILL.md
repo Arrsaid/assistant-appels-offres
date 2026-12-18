@@ -52,3 +52,8 @@ Distinguer une capacité absente d’une preuve non fournie.
 - Indiquer « non précisé » pour une information demandée mais absente.
 - Éviter les répétitions entre rubriques.
 - Ne pas conclure à l’aptitude à répondre à une consultation particulière.
+- Lorsqu’un document contient des marqueurs `--- Page N ---`,
+  inclure le numéro de page dans les citations.
+- Si une mention « Source originale » est présente,
+  citer ce chemin plutôt que celui du fichier d’extraction.
+- Ne pas inventer de numéro de page pour un document non paginé.
